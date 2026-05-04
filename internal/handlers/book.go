@@ -210,34 +210,6 @@ func (h *Handler) GetBooks(w http.ResponseWriter, r *http.Request) {
 	})
 }
 
-// GetBooks fetches all books
-// func (h *Handler) GetBooks(w http.ResponseWriter, r *http.Request) {
-// 	rows, err := h.DB.Query("SELECT id, title, author, isbn, published_year, created_at FROM books")
-// 	if err != nil {
-// 		log.Printf("DB Connection Error: %v", err)
-// 		w.Header().Set("Content-Type", "application/json")
-// 		w.WriteHeader(http.StatusInternalServerError)
-// 		json.NewEncoder(w).Encode(map[string]string{"status": "error", "message": "Database unavailable"})
-// 		return
-// 	}
-// 	defer rows.Close()
-
-// 	var books []Book
-// 	for rows.Next() {
-// 		var b Book
-// 		if err := rows.Scan(&b.ID, &b.Title, &b.Author, &b.ISBN, &b.PublishedYear, &b.CreatedAt); err != nil {
-// 			log.Printf("Scan Error: %v", err)
-// 			continue
-// 		}
-// 		b.TimeAgo = utils.FormatTimeAgo(b.CreatedAt)
-// 		b.RichTimeAgo = utils.FormatDurationComprehensive(b.CreatedAt)
-// 		books = append(books, b)
-// 	}
-
-// 	w.Header().Set("Content-Type", "application/json")
-// 	json.NewEncoder(w).Encode(books)
-// }
-
 // CreateBook adds a new book
 func (h *Handler) CreateBook(w http.ResponseWriter, r *http.Request) {
 	var b Book

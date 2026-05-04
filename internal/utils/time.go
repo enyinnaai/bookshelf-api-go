@@ -35,29 +35,36 @@ func FormatTimeAgo(t time.Time) string {
 	return "Just now"
 }
 
-// FormatDurationComprehensive returns the countdown to the next day milestone:
-// "Xhrs, Ymins, Z secs (TOTAL secs elapsed) to exactly N days"
+// FormatDurationComprehensive returns the countdown to the next day milestone.
+// Format: "Xhrs, Ymins, Z secs (REMAINING secs) to exactly N days"
 func FormatDurationComprehensive(t time.Time) string {
 	now := time.Now()
 	diff := now.Sub(t)
 
+	// Handle future dates or just-now
+	if diff <= 0 {
+		return "0hr, 0min, 0secs (86,400 secs) to exactly 1 day"
+	}
+
 	totalSecondsElapsed := int(diff.Seconds())
 
 	// 1. Calculate how many full 24-hour cycles have passed
-	completedDays := int(diff.Hours() / 24)
+	completedDays := totalSecondsElapsed / 86400
 
 	// 2. The "Target" is the next day milestone
 	nextDayTarget := completedDays + 1
 
 	// 3. Calculate time REMAINING until that target
-	// Total seconds in the current "day cycle" is 86400
 	secondsIntoCurrentDay := totalSecondsElapsed % 86400
-	secondsRemaining := 86400 - secondsIntoCurrentDay
 
-	// If we are exactly at the milestone (0 seconds remaining),
-	// we technically just hit it, so remaining is 0.
-	if secondsRemaining == 86400 {
+	// If we are exactly on the milestone (e.g., exactly 24 hours),
+	// secondsIntoCurrentDay is 0.
+	var secondsRemaining int
+	if secondsIntoCurrentDay == 0 {
+		// We just hit the milestone. Remaining is 0.
 		secondsRemaining = 0
+	} else {
+		secondsRemaining = 86400 - secondsIntoCurrentDay
 	}
 
 	hoursRem := secondsRemaining / 3600
@@ -91,8 +98,8 @@ func FormatDurationComprehensive(t time.Time) string {
 
 	detailStr := joinParts(detailParts)
 
-	// 5. Format the total seconds ELAPSED with commas
-	formattedTotal := formatNumberWithCommas(totalSecondsElapsed)
+	// 5. Format the REMAINING seconds with commas
+	formattedRemaining := formatNumberWithCommas(secondsRemaining)
 
 	// 6. Format the Target Day
 	dayStr := "day"
@@ -102,8 +109,8 @@ func FormatDurationComprehensive(t time.Time) string {
 
 	targetSummary := fmt.Sprintf("exactly %d %s", nextDayTarget, dayStr)
 
-	// Final Assembly: "23hrs, 59mins, 59secs (0 secs) to exactly 1 day"
-	return fmt.Sprintf("%s (%s secs) to %s", detailStr, formattedTotal, targetSummary)
+	// Final Assembly: "23hrs, 59mins, 59secs (86,399 secs) to exactly 1 day"
+	return fmt.Sprintf("%s (%s secs) to %s", detailStr, formattedRemaining, targetSummary)
 }
 
 // Helper to join parts with ", "
@@ -120,17 +127,19 @@ func joinParts(parts []string) string {
 
 // Helper to add commas to numbers (e.g., 123456 -> 123,456)
 func formatNumberWithCommas(n int) string {
+	if n < 0 {
+		return "-" + formatNumberWithCommas(-n)
+	}
+
 	in := fmt.Sprintf("%d", n)
 	numOfDigits := len(in)
-	if n < 0 {
-		numOfDigits--
-	}
 	numOfCommas := (numOfDigits - 1) / 3
 
-	out := make([]byte, len(in)+numOfCommas)
-	if n < 0 {
-		in, out[0] = in[1:], '-'
+	if numOfCommas == 0 {
+		return in
 	}
+
+	out := make([]byte, len(in)+numOfCommas)
 
 	for i, j, k := len(in)-1, len(out)-1, 0; ; i, j = i-1, j-1 {
 		out[j] = in[i]
